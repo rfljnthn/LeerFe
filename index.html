@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Panel de Control - Lector Litúrgico Infantil</title>
+    <style>
+        :root {
+            --primary: #2980b9;
+            --primary-hover: #1a5276;
+            --discover-color: #9b59b6;
+            --discover-hover: #8e44ad;
+            --print-color: #27ae60;
+            --print-hover: #1e8449;
+            --reading-color: #e67e22;
+            --reading-hover: #d35400;
+            --bg-body: #f4f6f7;
+            --bg-card: #ffffff;
+            --text-main: #2c3e50;
+            --text-muted: #7f8c8d;
+            --border: #dcdde1;
+        }
+
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background-color: var(--bg-body);
+            color: var(--text-main);
+            margin: 0;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        nav {
+            width: 100%;
+            background-color: var(--bg-card);
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 30px;
+            box-sizing: border-box;
+        }
+
+        .nav-logo {
+            font-size: 20px;
+            font-weight: bold;
+            color: var(--primary);
+        }
+
+        .container {
+            width: 100%;
+            max-width: 1000px;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+
+        .card {
+            background-color: var(--bg-card);
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+            margin-bottom: 25px;
+        }
+
+        h2 {
+            margin-top: 0;
+            font-size: 18px;
+            color: var(--text-main);
+            margin-bottom: 12px;
+        }
+
+        textarea {
+            width: 100%;
+            height: 150px;
+            padding: 15px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            font-size: 16px;
+            resize: vertical;
+            box-sizing: border-box;
+            font-family: inherit;
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(41, 128, 185, 0.1);
+        }
+
+        .chips-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 12px;
+        }
+
+        .example-chip {
+            background-color: var(--bg-body);
+            border: 1px solid var(--border);
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-size: 13px;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-weight: 500;
+        }
+
+        .example-chip:hover {
+            background-color: var(--primary);
+            color: white;
+            border-color: var(--primary);
+        }
+
+        /* Rejilla de Módulos de Aprendizaje */
+        .modules-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+            margin-top: 10px;
+        }
+
+        .module-card {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            border: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .module-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 12px rgba(0,0,0,0.05);
+        }
+
+        .module-title {
+            font-size: 18px;
+            font-weight: bold;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .module-desc {
+            font-size: 14px;
+            color: var(--text-muted);
+            line-height: 1.5;
+            margin-bottom: 20px;
+            flex-grow: 1;
+        }
+
+        .launch-btn {
+            width: 100%;
+            padding: 12px;
+            font-size: 15px;
+            font-weight: bold;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: background 0.2s;
+            text-align: center;
+            text-decoration: none;
+        }
+
+        .btn-discover { background-color: var(--discover-color); }
+        .btn-discover:hover { background-color: var(--discover-hover); }
+
+        .btn-print-mod { background-color: var(--print-color); }
+        .btn-print-mod:hover { background-color: var(--print-hover); }
+
+        .btn-reading { background-color: var(--reading-color); }
+        .btn-reading:hover { background-color: var(--reading-hover); }
+
+        @media (max-width: 768px) {
+            .modules-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+    <link rel="manifest" href="manifest.json">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#4A90E2">
+
+<script>
+  // Registra el Service Worker para que funcione offline
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js')
+        .then(reg => console.log('Service Worker registrado con éxito', reg))
+        .catch(err => console.error('Error al registrar el Service Worker', err));
+    });
+  }
+</script>
+</head>
+<body>
+
+    <nav>
+        <div class="nav-logo">📖 Centro de Lectura Litúrgica Infantil</div>
+    </nav>
+
+    <div class="container">
+        <div class="card">
+            <h2>1. Introduce el texto sagrado o de estudio:</h2>
+            <textarea id="textInput" placeholder="Escribe o pega aquí el Salmo, Evangelio o texto que el niño va a practicar..."></textarea>
+            
+            <div class="chips-container">
+                <span class="example-chip" data-word="El inventario de nuestra fe nos guía en la sagrada Eucaristía.">Ej: Frase con Eucaristía e Inventario</span>
+                <span class="example-chip" data-word="El Señor es mi pastor, nada me falta. En verdes praderas me hace recostar.">Ej: Salmo 23</span>
+            </div>
+        </div>
+
+        <h2>2. Selecciona la modalidad de aprendizaje (Se abrirá en otra pestaña):</h2>
+        
+        <div class="modules-grid">
+            <div class="module-card" style="border-top: 4px solid var(--discover-color);">
+                <div>
+                    <div class="module-title" style="color: var(--discover-color);">🔍 Modo Descubrir</div>
+                    <div class="module-desc">El niño ve el texto con la <strong>ortografía real y correcta</strong>. Al tocar o hacer clic sobre cualquier palabra, esta se expande mágicamente mostrando su separación fonética abajo. Ideal para exploración interactiva.</div>
+                </div>
+                <button class="launch-btn btn-discover" onclick="lanzarModo('discover')">Abrir Pantalla de Descubrimiento</button>
+            </div>
+
+            <div class="module-card" style="border-top: 4px solid var(--print-color);">
+                <div>
+                    <div class="module-title" style="color: var(--print-color);">🖨️ Modo Imprimir Guía</div>
+                    <div class="module-desc">Genera una hoja de estudio perfecta de doble línea: la línea superior muestra la ortografía correcta y la línea inferior muestra la guía fonética silábica alineada. Incluye botón directo de impresión limpia.</div>
+                </div>
+                <button class="launch-btn btn-print-mod" onclick="lanzarModo('print')">Preparar Hoja de Impresión</button>
+            </div>
+
+            <div class="module-card" style="border-top: 4px solid var(--reading-color);">
+                <div>
+                    <div class="module-title" style="color: var(--reading-color);">⏱️ Modo Lectura (Karaoke + Audio)</div>
+                    <div class="module-desc">Entorno de alta concentración sin distractores. Cuenta con reproductor tipo Karaoke que resalta palabra por palabra con velocidad regulable, dictado por voz ralentizado para niños y asistencia de audio al tocar.</div>
+                </div>
+                <button class="launch-btn btn-reading" onclick="lanzarModo('reading')">Iniciar Reproductor de Lectura</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const textInput = document.getElementById('textInput');
+        const exampleChips = document.querySelectorAll('.example-chip');
+
+        exampleChips.forEach(chip => {
+            chip.addEventListener('click', () => {
+                textInput.value = chip.dataset.word;
+                textInput.focus();
+            });
+        });
+
+        // --- MOTOR DE SILABAS RECURSIVO CORREGIDO ---
+        function aplicarReglasFonetica(palabra) {
+            let p = palabra.toLowerCase().trim();
+            if (p === 'y') return 'i';
+            p = p.replace(/qu([eiéí])/g, 'k$1');
+            p = p.replace(/c([eiéí])/g, 's$1');
+            p = p.replace(/z/g, 's');
+            p = p.replace(/gu([eiéí])/g, 'g$1');
+            p = p.replace(/v/g, 'b');
+            p = p.replace(/^h/g, '');
+            p = p.replace(/([^c])h/g, '$1');
+            p = p.replace(/([aeouáéóíú])y$/g, '$1i');
+            let vocalesSueltas = '[aeiouáéíóúü]';
+            p = p.replace(new RegExp(`(${vocalesSueltas})x(${vocalesSueltas})`, 'gi'), '$1ks$2');
+            return p;
+        }
+
+        function separarEnSilabas(palabra) {
+            let p = aplicarReglasFonetica(palabra);
+            if (!p) return '';
+            
+            p = p.replace(/([aeoáéó])([aeoáéó])/gi, '$1-$2');
+            p = p.replace(/([aeoáéó])([aeoáéó])/gi, '$1-$2'); 
+            p = p.replace(/([aeoáéó])([íú])/gi, '$1-$2');
+            p = p.replace(/([íú])([aeoáéó])/gi, '$1-$2');
+
+            let cons = '[bcdfghjklmnñpqrstvwxyz]';
+            let voc = '[aeiouáéíóúü]';
+            let trabadas = '(?:pr|br|tr|dr|cr|gr|fr|pl|bl|cl|gl|fl|ch|ll|rr)';
+
+            let palabraAnterior = '';
+            while (p !== palabraAnterior) {
+                palabraAnterior = p;
+                p = p.replace(new RegExp(`(${voc}${cons}${cons})(${cons}${cons}${voc})`, 'gi'), '$1-$2');
+                p = p.replace(new RegExp(`(${voc}${cons})(${trabadas}${voc})`, 'gi'), '$1-$2');
+                p = p.replace(new RegExp(`(${voc}${cons}${cons})(${cons}${voc})`, 'gi'), '$1-$2');
+                p = p.replace(new RegExp(`(${voc})(${trabadas}${voc})`, 'gi'), '$1-$2');
+                p = p.replace(new RegExp(`(${voc}${cons})(${cons}${voc})`, 'gi'), '$1-$2');
+                p = p.replace(new RegExp(`(${voc})(${cons}${voc})`, 'gi'), '$1-$2');
+            }
+            p = p.replace(/-+/g, '-');
+            p = p.replace(/^-|-$/g, '');
+            return p;
+        }
+
+        // --- TOKENIZADOR DE TEXTO ---
+        // Desglosa el texto manteniendo saltos de línea, espacios y puntuación limpia para los componentes hermanos
+        function tokenizarTexto(texto) {
+            if (!texto.trim()) return [];
+            const tokens = [];
+            const lineas = texto.split('\n');
+            
+            lineas.forEach((linea, indexLinea) => {
+                const elementos = linea.split(/(\s+)/);
+                elementos.forEach(el => {
+                    if (!el) return;
+                    if (/^\s+$/.test(el)) {
+                        tokens.push({ type: 'space', value: el });
+                    } else {
+                        // Extrae puntuación periférica para no romper la palabra limpia
+                        const match = el.match(/^([^a-záéíóúñü]*)([a-záéíóúñüíúáéóñü\-\u00E0-\u00FC]+)([^a-záéíóúñü]*)$/i);
+                        if (match) {
+                            const [, antes, limpia, despues] = match;
+                            tokens.push({
+                                type: 'word',
+                                originalCompleta: el,
+                                antes: antes || '',
+                                limpia: limpia,
+                                despues: despues || '',
+                                fonetica: separarEnSilabas(limpia)
+                            });
+                        } else {
+                            tokens.push({ type: 'punctuation', value: el });
+                        }
+                    }
+                });
+                if (indexLinea < lineas.length - 1) {
+                    tokens.push({ type: 'newline', value: '\n' });
+                }
+            });
+            return tokens;
+        }
+
+        // --- LANZADOR DINÁMICO DE PESTAÑAS ---
+        function lanzarModo(modo) {
+            const texto = textInput.value.trim();
+            if (!texto) {
+                alert("Por favor, introduce un texto primero para poder trabajar.");
+                return;
+            }
+
+            const tokens = tokenizarTexto(texto);
+            const nuevaPestana = window.open('', '_blank');
+            
+            if (modo === 'discover') {
+                generarModoDescubrir(nuevaPestana, tokens);
+            } else if (modo === 'print') {
+                generarModoImprimir(nuevaPestana, tokens);
+            } else if (modo === 'reading') {
+                generarModoLectura(nuevaPestana, tokens);
+            }
+        }
+
+        // ==========================================
+        // VENTANA INYECTADA: MODO DESCUBRIR
+        // ==========================================
+        function generarModoDescubrir(pestana, tokens) {
+            let htmlWords = '';
+            tokens.forEach(t => {
+                if (t.type === 'space') htmlWords += ' ';
+                if (t.type === 'newline') htmlWords += '<br><br>';
+                if (t.type === 'punctuation') htmlWords += `<span class="punctuation-mark">${t.value}</span>`;
+                if (t.type === 'word') {
+                    htmlWords += `
+                        <div class="interactive-word" onclick="this.classList.toggle('active')">
+                            <span class="main-word">${t.antes}${t.limpia}${t.despues}</span>
+                            <span class="phonetic-bubble">${t.fonetica}</span>
+                        </div>
+                    `;
+                }
+            });
+
+            pestana.document.write(`
+                <!DOCTYPE html>
+                <html lang="es">
+                <head>
+                    <meta charset="UTF-8">
+                    <title>Modo Descubrir - Toca las palabras</title>
+                    <style>
+                        body { font-family: system-ui, sans-serif; background-color: #fcfcf9; padding: 40px; color: #2c3e50; text-align: center; }
+                        .reading-container { max-width: 850px; margin: 0 auto; background: white; padding: 40px; border-radius: 16px; box-shadow: 0 4px 20px rgba(0,0,0,0.04); text-align: left; line-height: 2.5; }
+                        .instructions { text-align: center; color: #9b59b6; font-size: 18px; font-weight: bold; margin-bottom: 30px; background: #f5eef8; padding: 10px; border-radius: 8px; }
+                        .interactive-word { display: inline-block; position: relative; cursor: pointer; margin: 0 4px; padding: 2px 6px; border-radius: 6px; transition: all 0.2s; font-size: 32px; font-weight: 600; vertical-align: top; }
+                        .interactive-word:hover { background-color: #f0f3f4; color: #2980b9; }
+                        .phonetic-bubble { display: none; block-size: auto; font-size: 20px; color: #9b59b6; background: #f5eef8; border: 1px dashed #9b59b6; padding: 2px 8px; border-radius: 4px; text-align: center; font-weight: bold; margin-top: -5px; }
+                        .interactive-word.active { background-color: #f5eef8; }
+                        .interactive-word.active .phonetic-bubble { display: block; animation: fadeIn 0.2s ease-in-out; }
+                        .punctuation-mark { font-size: 32px; font-weight: 600; color: #7f8c8d; }
+                        @keyframes fadeIn { from { opacity: 0; transform: translateY(-5px); } to { opacity: 1; transform: translateY(0); } }
+                    </style>
+                </head>
+                <body>
+                    <div class="instructions">✨ Lee el texto de forma correcta. Si no conoces una palabra, ¡tócala para descubrir sus sílabas! ✨</div>
+                    <div class="reading-container">${htmlWords}</div>
+                </body>
+                </html>
+            `);
+            pestana.document.close();
+        }
+
+        // ==========================================
+        // VENTANA INYECTADA: MODO IMPRIMIR
+        // ==========================================
+        function generarModoImprimir(pestana, tokens) {
+            let htmlBlocks = '';
+            tokens.forEach(t => {
+                if (t.type === 'space') {
+                    htmlBlocks += '<div class="print-space"></div>';
+                } else if (t.type === 'newline') {
+                    htmlBlocks += '<div class="print-break"></div>';
+                } else if (t.type === 'punctuation') {
+                    htmlBlocks += `
+                        <div class="print-block-pair">
+                            <div class="top-row punctuation">${t.value}</div>
+                            <div class="bottom-row">&nbsp;</div>
+                        </div>
+                    `;
+                } else if (t.type === 'word') {
+                    htmlBlocks += `
+                        <div class="print-block-pair">
+                            <div class="top-row">${t.antes}${t.limpia}${t.despues}</div>
+                            <div class="bottom-row">${t.fonetica}</div>
+                        </div>
+                    `;
+                }
+            });
+
+            pestana.document.write(`
+                <!DOCTYPE html>
+                <html lang="es">
+                <head>
+                    <meta charset="UTF-8">
+                    <title>Hoja de Impresión Litúrgica Guía</title>
+                    <style>
+                        body { font-family: system-ui, sans-serif; background-color: #ffffff; margin: 0; padding: 40px; color: #000; }
+                        .no-print-zone { text-align: center; margin-bottom: 30px; background: #e8f8f5; padding: 15px; border-radius: 8px; border: 1px solid #27ae60; }
+                        .print-btn { background: #27ae60; color: white; border: none; padding: 12px 25px; font-size: 16px; font-weight: bold; border-radius: 6px; cursor: pointer; }
+                        .print-btn:hover { background: #1e8449; }
+                        .print-page { max-width: 900px; margin: 0 auto; display: flex; flex-wrap: wrap; row-gap: 25px; column-gap: 0px; }
+                        .print-block-pair { display: inline-flex; flex-direction: column; align-items: center; margin: 0 3px; page-break-inside: avoid; }
+                        .top-row { font-size: 24px; font-weight: bold; color: #000; line-height: 1.2; text-align: center; }
+                        .bottom-row { font-size: 16px; color: #444; font-weight: 600; border-top: 1px solid #ccc; width: 100%; text-align: center; margin-top: 4px; padding-top: 2px; letter-spacing: 0.5px; }
+                        .punctuation { font-weight: bold; }
+                        .print-space { width: 12px; height: 10px; }
+                        .print-break { width: 100%; height: 35px; }
+                        @media print {
+                            .no-print-zone { display: none !important; }
+                            body { padding: 0; margin: 20px; }
+                        }
+                    </style>
+                </head>
+                <body>
+                    <div class="no-print-zone">
+                        <p style="margin-top:0; font-weight:bold; color:#1e8449;">Hojas Guía de Doble Línea listas para Imprimir / Guardar en PDF</p>
+                        <button class="print-btn" onclick="window.print()">🖨️ Mandar a Imprimir Documento</button>
+                    </div>
+                    <div class="print-page">${htmlBlocks}</div>
+                </body>
+                </html>
+            `);
+            pestana.document.close();
+        }
+
+        // ==========================================
+        // VENTANA INYECTADA: MODO LECTURA (KARAOKE)
+        // ==========================================
+        function generarModoLectura(pestana, tokens) {
+            let htmlKaraoke = '';
+            let wordIndex = 0;
+            
+            tokens.forEach(t => {
+                if (t.type === 'space') htmlKaraoke += ' ';
+                if (t.type === 'newline') htmlKaraoke += '<br><br>';
+                if (t.type === 'punctuation') htmlKaraoke += `<span class="k-punctuation">${t.value}</span>`;
+                if (t.type === 'word') {
+                    // Guardamos la palabra limpia en atributos de datos para el motor de audio de la otra pestaña
+                    htmlKaraoke += `
+                        <span class="k-word" id="w-${wordIndex}" data-clean="${t.limpia}" data-phonetic="${t.fonetica}" onclick="speakWord(this)">${t.antes}${t.limpia}${t.despues}</span>
+                    `;
+                    wordIndex++;
+                }
+            });
+
+            pestana.document.write(`
+                <!DOCTYPE html>
+                <html lang="es">
+                <head>
+                    <meta charset="UTF-8">
+                    <title>Modo Lectura Guiada - Reproductor</title>
+                    <style>
+                        body { font-family: system-ui, sans-serif; background-color: #fdfefe; margin: 0; padding: 0; display: flex; flex-direction: column; align-items: center; }
+                        .control-panel { width: 100%; background: #2c3e50; color: white; padding: 15px 30px; box-sizing: border-box; display: flex; justify-content: center; align-items: center; gap: 30px; position: sticky; top: 0; z-index: 100; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
+                        .btn-ctrl { background: #e67e22; border: none; color: white; font-weight: bold; padding: 10px 20px; font-size: 16px; border-radius: 5px; cursor: pointer; display: flex; align-items: center; gap: 8px; }
+                        .btn-ctrl:hover { background: #d35400; }
+                        .btn-pause { background: #7f8c8d; }
+                        .btn-pause:hover { background: #95a5a6; }
+                        .slider-container { display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: bold; }
+                        .reader-box { max-width: 900px; width: 90%; margin: 40px auto; background: #fffcf7; border: 2px solid #f3e5ab; border-radius: 16px; padding: 50px; box-sizing: border-box; line-height: 2.2; min-height: 400px; }
+                        .k-word { display: inline-block; font-size: 38px; font-weight: 700; color: #34495e; cursor: pointer; border-radius: 6px; padding: 0 4px; transition: all 0.1s ease; }
+                        .k-word:hover { background: #ebf5fb; color: #2980b9; }
+                        .k-punctuation { font-size: 38px; font-weight: 700; color: #7f8c8d; }
+                        /* Estado Activo del Resaltado de Karaoke */
+                        .k-word.active { background-color: #fec601; color: #000; transform: scale(1.08); box-shadow: 0 4px 8px rgba(0,0,0,0.1); }
+                    </style>
+                </head>
+                <body>
+                    <div class="control-panel">
+                        <button class="btn-ctrl" id="playBtn" onclick="startKaraoke()">▶️ Empezar</button>
+                        <button class="btn-ctrl btn-pause" id="pauseBtn" onclick="pauseKaraoke()">⏸️ Pausa</button>
+                        <button class="btn-ctrl" style="background:#c0392b;" onclick="resetKaraoke()">🔄 Reiniciar</button>
+                        <div class="slider-container">
+                            <label for="speedSlider">Velocidad de Lectura:</label>
+                            <input type="range" id="speedSlider" min="30" max="150" value="60" onchange="updateSpeed()">
+                            <span id="speedValue">60</span> Palabras/Min
+                        </div>
+                    </div>
+
+                    <div class="reader-box" id="readerBox">${htmlKaraoke}</div>
+
+                    <script>
+                        let totalWords = ${wordIndex};
+                        let currentIndex = 0;
+                        let timer = null;
+                        let isPlaying = false;
+
+                        // Configuración del sintetizador nativo de voz
+                        const synth = window.speechSynthesis;
+
+                        function speakWord(element) {
+                            // Pausamos el karaoke si hace clic para que el niño explore a su ritmo
+                            if(isPlaying) pauseKaraoke();
+                            
+                            const palabraOriginal = element.getAttribute('data-clean');
+                            
+                            // Cancelar lecturas previas en cola
+                            synth.cancel();
+                            
+                            const utterance = new SpeechSynthesisUtterance(palabraOriginal);
+                            utterance.lang = 'es-ES';
+                            utterance.rate = 0.55; // Súper lento y claro para asimilación de fonemas
+                            synth.speak(utterance);
+                            
+                            // Dar un efecto visual de foco al hacer clic manual
+                            document.querySelectorAll('.k-word').forEach(w => w.classList.remove('active'));
+                            element.classList.add('active');
+                        }
+
+                        function updateSpeed() {
+                            const val = document.getElementById('speedSlider').value;
+                            document.getElementById('speedValue').textContent = val;
+                            if (isPlaying) {
+                                pauseKaraoke();
+                                startKaraoke();
+                            }
+                        }
+
+                        function startKaraoke() {
+                            if (isPlaying) return;
+                            isPlaying = true;
+                            document.getElementById('playBtn').disabled = true;
+                            
+                            const wpm = document.getElementById('speedSlider').value;
+                            const intervalMs = (60 / wpm) * 1000;
+
+                            timer = setInterval(() => {
+                                if (currentIndex >= totalWords) {
+                                    resetKaraoke();
+                                    return;
+                                }
+
+                                // Remover resaltados previos
+                                document.querySelectorAll('.k-word').forEach(w => w.classList.remove('active'));
+
+                                const activeWordEl = document.getElementById('w-' + currentIndex);
+                                if (activeWordEl) {
+                                    activeWordEl.classList.add('active');
+                                    // Desplazamiento inteligente para no perder al niño de pantalla
+                                    activeWordEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+
+                                    // Dictado por voz sincronizado automático
+                                    const textoALeer = activeWordEl.getAttribute('data-clean');
+                                    synth.cancel();
+                                    const utter = new SpeechSynthesisUtterance(textoALeer);
+                                    utter.lang = 'es-ES';
+                                    utter.rate = 0.65; 
+                                    synth.speak(utter);
+                                }
+
+                                currentIndex++;
+                            }, intervalMs);
+                        }
+
+                        function pauseKaraoke() {
+                            isPlaying = false;
+                            document.getElementById('playBtn').disabled = false;
+                            clearInterval(timer);
+                            synth.cancel();
+                        }
+
+                        function resetKaraoke() {
+                            pauseKaraoke();
+                            currentIndex = 0;
+                            document.querySelectorAll('.k-word').forEach(w => w.classList.remove('active'));
+                            if(document.getElementById('w-0')) {
+                                document.getElementById('w-0').scrollIntoView({ behavior: 'smooth', block: 'center' });
+                            }
+                        }
+                    <\/script>
+                </body>
+                </html>
+            `);
+            pestana.document.close();
+        }
+    </script>
+</body>
+</html>
